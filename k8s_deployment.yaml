@@ -1,0 +1,61 @@
+# deployment/k8s_deployment.yaml
+# Apply: kubectl apply -f deployment/k8s_deployment.yaml
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: month5-api
+  labels:
+    app: month5-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: month5-api
+  template:
+    metadata:
+      labels:
+        app: month5-api
+    spec:
+      containers:
+        - name: month5-api
+          image: month5-api:1.0.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: LOG_LEVEL
+              value: "INFO"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: month5-api-service
+spec:
+  selector:
+    app: month5-api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: LoadBalancer
